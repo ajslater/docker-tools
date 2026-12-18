@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# install the docker scripts
+set -eux
+if [ "${1:-}" = '-l' ]; then
+  install_cmd=(ln -sf)
+else
+  install_cmd=(cp)
+fi
+
+# the scripts this repo installs: the executable docker-* files beside this
+# one and, on macOS, those in darwin/, which drive Docker Desktop
+SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
+scripts=("$SRC_DIR"/docker-*)
+if [ "$(uname -s)" = Darwin ]; then
+  scripts+=("$SRC_DIR"/darwin/*)
+fi
+
+# the tools the scripts call besides docker: jq and pv in docker-scp, rg in
+# docker-image-remove-untagged
+if command -v brew >/dev/null; then
+  brew install jq pv ripgrep
+else
+  echo "no homebrew: install jq, pv and ripgrep with your package manager" >&2
+fi
+
+# this repo's custom scripts
+DEST_DIR=/usr/local/bin
+# /usr/local/bin belongs to root wherever homebrew lives elsewhere (/opt/homebrew
+# on apple silicon) and may not exist at all, so when this user can't create or
+# write to it the scripts are installed with sudo, which asks for a password.
+if mkdir -p "$DEST_DIR" 2>/dev/null && [ -w "$DEST_DIR" ]; then
+  as_owner() { "$@"; }
+else
+  echo "$DEST_DIR is not writable by $(id -un), installing with sudo"
+  as_owner() { sudo "$@"; }
+  as_owner mkdir -p "$DEST_DIR"
+fi
+for script in "${scripts[@]}"; do
+  [ -f "$script" ] && [ -x "$script" ] || continue
+  dest="$DEST_DIR/${script##*/}"
+  as_owner rm -f "$dest"
+  as_owner "${install_cmd[@]}" "$script" "$dest"
+done

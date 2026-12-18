@@ -28,3 +28,16 @@ Transfer a docker image from one host to another via ssh. Uses `pv` for a progre
 ## docker-image-remove-untagged
 
 Force remove all untagged images
+
+## install
+
+Copy or symlink the scripts to /usr/local/bin/, using sudo (which asks for your password) when that directory is missing
+or not writable by you. The scripts call each other by name, so they only work from a directory on your `PATH`. On
+macOS this includes `darwin/docker-shutdown` and `darwin/docker-restart`, which quit and restart Docker Desktop. Also
+installs `jq`, `pv` and `ripgrep` with homebrew, which `docker-scp` and `docker-image-remove-untagged` need.
+Optionally installs symlinks to this cloned directory with -l parameter
+
+```sh
+$ ./install -l
+$ docker-cleanup
+```
